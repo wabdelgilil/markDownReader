@@ -78,9 +78,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const handleReloadActiveTab = async () => {
+    // If no direct fileHandle, fallback to opening file picker to let user re-select
+    if (!activeTab?.fileHandle) {
+      await handleOpenFile();
+      return;
+    }
+
     setIsReloading(true);
     try {
-      await documentStore.reloadActiveTab();
+      await documentStore.reloadActiveTab(true);
     } finally {
       setTimeout(() => setIsReloading(false), 400);
     }

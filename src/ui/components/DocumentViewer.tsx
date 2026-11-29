@@ -350,7 +350,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
             onClick={async () => {
               const file = await webAdapter.openFile();
               if (file) {
-                documentStore.openTab(file.name, file.path, file.content);
+                documentStore.openTab(file.name, file.path, file.content, file.fileHandle, file.lastModified);
               }
             }}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-theme-accent text-white hover:bg-theme-accent-hover font-medium text-xs transition-colors shadow-sm cursor-pointer"

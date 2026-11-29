@@ -76,24 +76,35 @@ class DocumentStore {
 
   /**
    * Reloads a specific tab from its underlying FileSystemFileHandle or content source.
-   * Only re-parses if the file actually changed, ensuring minimal memory and CPU usage.
+   * Forces reading the actual disk content without relying solely on cached timestamps.
+   * If the content actually changed, re-parses and updates the reactive state.
    */
-  public async reloadTab(tabId: string): Promise<boolean> {
+  public async reloadTab(tabId: string, force = false): Promise<boolean> {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab) return false;
 
     // 1. If tab has a modern FileSystemFileHandle, read directly from disk
     if (tab.fileHandle) {
       try {
-        const file = await tab.fileHandle.getFile();
-        // Check if file modification timestamp changed
-        if (tab.lastModified && file.lastModified <= tab.lastModified && !tab.isModified) {
-          // File has not changed on disk; no need to re-parse or allocate memory
-          return false;
+        // Query / verify read permission if needed
+        const handle = tab.fileHandle as FileSystemFileHandle & {
+          queryPermission?: (descriptor: { mode: string }) => Promise<PermissionState>;
+          requestPermission?: (descriptor: { mode: string }) => Promise<PermissionState>;
+        };
+
+        if (handle.queryPermission) {
+          const perm = await handle.queryPermission({ mode: 'read' });
+          if (perm !== 'granted' && handle.requestPermission) {
+            const requested = await handle.requestPermission({ mode: 'read' });
+            if (requested !== 'granted') return false;
+          }
         }
 
+        const file = await tab.fileHandle.getFile();
         const newContent = await file.text();
-        if (newContent === tab.content && !tab.isModified) {
+
+        // Check if content has actually changed or if force reload was requested
+        if (!force && newContent === tab.content && !tab.isModified) {
           tab.lastModified = file.lastModified;
           return false;
         }
@@ -119,9 +130,9 @@ class DocumentStore {
   /**
    * Reloads the currently active tab.
    */
-  public async reloadActiveTab(): Promise<boolean> {
+  public async reloadActiveTab(force = false): Promise<boolean> {
     if (!this.activeTabId) return false;
-    return this.reloadTab(this.activeTabId);
+    return this.reloadTab(this.activeTabId, force);
   }
 
   public closeTab(tabId: string): void {

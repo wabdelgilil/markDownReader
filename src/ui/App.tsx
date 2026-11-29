@@ -146,12 +146,12 @@ export const App: React.FC = () => {
         // Refresh active document from disk if handle exists
         if (activeTab?.fileHandle) {
           e.preventDefault();
-          documentStore.reloadActiveTab();
+          documentStore.reloadActiveTab(true);
         }
       } else if (e.key === 'F5') {
         if (activeTab?.fileHandle) {
           e.preventDefault();
-          documentStore.reloadActiveTab();
+          documentStore.reloadActiveTab(true);
         }
       }
     };
