@@ -8,6 +8,7 @@ export interface VirtualFile {
   content: string;
   lastModified: number;
   size: number;
+  fileHandle?: FileSystemFileHandle;
 }
 
 export interface IFileSystemAdapter {

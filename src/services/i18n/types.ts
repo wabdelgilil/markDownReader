@@ -8,6 +8,8 @@ export interface TranslationDictionary {
   navbar: {
     openFile: string;
     openFileTooltip: string;
+    reloadFile: string;
+    reloadFileTooltip: string;
     slideDeck: string;
     slideDeckTooltip: string;
     diagnostics: string;

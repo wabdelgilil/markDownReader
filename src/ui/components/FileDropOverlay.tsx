@@ -37,12 +37,40 @@ export const FileDropOverlay: React.FC = () => {
       setIsDragOver(false);
 
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        const files = Array.from(e.dataTransfer.files);
-        for (const file of files) {
-          const ext = file.name.toLowerCase();
-          if (ext.endsWith('.md') || ext.endsWith('.markdown') || ext.endsWith('.txt')) {
-            const content = await file.text();
-            documentStore.openTab(file.name, file.name, content);
+        const items = e.dataTransfer.items ? Array.from(e.dataTransfer.items) : [];
+        let handledWithHandles = false;
+
+        // Try modern getAsFileSystemHandle if available
+        if (items.length > 0 && 'getAsFileSystemHandle' in DataTransferItem.prototype) {
+          try {
+            for (const item of items) {
+              if (item.kind === 'file') {
+                const handle = await (item as unknown as { getAsFileSystemHandle: () => Promise<FileSystemHandle | null> }).getAsFileSystemHandle();
+                if (handle && handle.kind === 'file') {
+                  const fileHandle = handle as FileSystemFileHandle;
+                  const file = await fileHandle.getFile();
+                  const ext = file.name.toLowerCase();
+                  if (ext.endsWith('.md') || ext.endsWith('.markdown') || ext.endsWith('.txt')) {
+                    const content = await file.text();
+                    documentStore.openTab(file.name, file.name, content, fileHandle, file.lastModified);
+                    handledWithHandles = true;
+                  }
+                }
+              }
+            }
+          } catch {
+            handledWithHandles = false;
+          }
+        }
+
+        if (!handledWithHandles && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          const files = Array.from(e.dataTransfer.files);
+          for (const file of files) {
+            const ext = file.name.toLowerCase();
+            if (ext.endsWith('.md') || ext.endsWith('.markdown') || ext.endsWith('.txt')) {
+              const content = await file.text();
+              documentStore.openTab(file.name, file.name, content, undefined, file.lastModified);
+            }
           }
         }
       }

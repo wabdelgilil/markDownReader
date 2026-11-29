@@ -8,6 +8,8 @@ export const ar: TranslationDictionary = {
   navbar: {
     openFile: 'فتح ملف',
     openFileTooltip: 'فتح ملف جديد (Ctrl+O)',
+    reloadFile: 'تحديث المستند',
+    reloadFileTooltip: 'إعادة تحميل المستند من القرص (F5 / Ctrl+R)',
     slideDeck: 'عرض شرائح',
     slideDeckTooltip: 'عرض تقديمي بملء الشاشة',
     diagnostics: 'صحة المستند',

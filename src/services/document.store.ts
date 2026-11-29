@@ -35,10 +35,18 @@ class DocumentStore {
     return this.diagramsMap.get(this.activeTabId) || new Map();
   }
 
-  public openTab(name: string, path: string, content: string): string {
-    // If already open, switch to it
+  public openTab(
+    name: string,
+    path: string,
+    content: string,
+    fileHandle?: FileSystemFileHandle,
+    lastModified?: number
+  ): string {
+    // If already open, switch to it and update fileHandle if provided
     const existing = this.tabs.find((t) => t.path === path && path !== '');
     if (existing) {
+      if (fileHandle) existing.fileHandle = fileHandle;
+      if (lastModified) existing.lastModified = lastModified;
       this.activeTabId = existing.id;
       this.notify();
       return existing.id;
@@ -56,12 +64,64 @@ class DocumentStore {
       parsed,
       scrollPosition: 0,
       isModified: false,
+      fileHandle,
+      lastModified,
     };
 
     this.tabs.push(newTab);
     this.activeTabId = id;
     this.notify();
     return id;
+  }
+
+  /**
+   * Reloads a specific tab from its underlying FileSystemFileHandle or content source.
+   * Only re-parses if the file actually changed, ensuring minimal memory and CPU usage.
+   */
+  public async reloadTab(tabId: string): Promise<boolean> {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    if (!tab) return false;
+
+    // 1. If tab has a modern FileSystemFileHandle, read directly from disk
+    if (tab.fileHandle) {
+      try {
+        const file = await tab.fileHandle.getFile();
+        // Check if file modification timestamp changed
+        if (tab.lastModified && file.lastModified <= tab.lastModified && !tab.isModified) {
+          // File has not changed on disk; no need to re-parse or allocate memory
+          return false;
+        }
+
+        const newContent = await file.text();
+        if (newContent === tab.content && !tab.isModified) {
+          tab.lastModified = file.lastModified;
+          return false;
+        }
+
+        const { document: parsed, diagrams } = MarkdownPipeline.parse(newContent);
+        this.diagramsMap.set(tabId, diagrams);
+
+        tab.content = newContent;
+        tab.parsed = parsed;
+        tab.lastModified = file.lastModified;
+        tab.isModified = false;
+        this.notify();
+        return true;
+      } catch (err) {
+        console.warn(`Failed to reload tab ${tab.name} from file handle:`, err);
+        return false;
+      }
+    }
+
+    return false;
+  }
+
+  /**
+   * Reloads the currently active tab.
+   */
+  public async reloadActiveTab(): Promise<boolean> {
+    if (!this.activeTabId) return false;
+    return this.reloadTab(this.activeTabId);
   }
 
   public closeTab(tabId: string): void {

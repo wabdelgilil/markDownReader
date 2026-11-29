@@ -26,6 +26,7 @@ export class WebFileSystemAdapter implements IFileSystemAdapter {
           content,
           lastModified: file.lastModified,
           size: file.size,
+          fileHandle: handle,
         };
       } catch (err: unknown) {
         // User cancelled or aborted

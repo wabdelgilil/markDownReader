@@ -54,6 +54,8 @@ export interface DocumentTab {
   parsed: ParsedDocument | null;
   scrollPosition: number;
   isModified?: boolean;
+  fileHandle?: FileSystemFileHandle;
+  lastModified?: number;
 }
 
 export * from './types/annotation';

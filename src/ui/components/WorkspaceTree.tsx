@@ -106,7 +106,7 @@ export const WorkspaceTree: React.FC<WorkspaceTreeProps> = ({ onClose }) => {
 
   const handleSelectFile = (node: WorkspaceFileNode) => {
     if (node.content !== undefined) {
-      documentStore.openTab(node.name, node.path, node.content);
+      documentStore.openTab(node.name, node.path, node.content, node.fileHandle);
     }
   };
 

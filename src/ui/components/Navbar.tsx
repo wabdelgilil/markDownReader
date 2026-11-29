@@ -9,7 +9,8 @@ import {
   Activity,
   FolderTree,
   ListTree,
-  Highlighter
+  Highlighter,
+  RotateCw
 } from 'lucide-react';
 import { ReadingTheme } from '../../core/types';
 import { documentStore } from '../../services/document.store';
@@ -58,6 +59,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { t, locale, toggleLocale } = useI18n();
   const [isFullscreen, setIsFullscreen] = useState(FullscreenService.isFullscreen());
+  const [isReloading, setIsReloading] = useState(false);
 
   const tabs = documentStore.getTabs();
   const activeTab = documentStore.getActiveTab();
@@ -71,7 +73,16 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleOpenFile = async () => {
     const file = await webAdapter.openFile();
     if (file) {
-      documentStore.openTab(file.name, file.path, file.content);
+      documentStore.openTab(file.name, file.path, file.content, file.fileHandle, file.lastModified);
+    }
+  };
+
+  const handleReloadActiveTab = async () => {
+    setIsReloading(true);
+    try {
+      await documentStore.reloadActiveTab();
+    } finally {
+      setTimeout(() => setIsReloading(false), 400);
     }
   };
 
@@ -103,6 +114,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             <FolderOpen className="w-3.5 h-3.5 text-theme-accent" />
             <span className="hidden md:inline">{t.navbar.openFile}</span>
           </button>
+
+          {/* Refresh / Reload Document Button */}
+          {hasOpenTabs && (
+            <button
+              onClick={handleReloadActiveTab}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                isReloading
+                  ? 'bg-theme-accent/20 text-theme-accent border-theme-accent'
+                  : 'bg-theme-bg hover:bg-theme-border/60 text-theme-text border-theme-border'
+              }`}
+              title={t.navbar.reloadFileTooltip}
+            >
+              <RotateCw className={`w-3.5 h-3.5 text-emerald-400 ${isReloading ? 'animate-spin' : ''}`} />
+              <span className="hidden md:inline">{t.navbar.reloadFile}</span>
+            </button>
+          )}
 
           {/* Workspace Folder Tree Button */}
           <button

@@ -90,6 +90,24 @@ export const App: React.FC = () => {
     return unsubscribe;
   }, [activeTab?.id]);
 
+  // Window Focus Auto-Refresh: when user switches back from VS Code/external editor, check if file changed
+  useEffect(() => {
+    let lastCheck = 0;
+    const onWindowFocus = () => {
+      const now = Date.now();
+      // Throttle window focus checks to at most once every 1.5 seconds to preserve battery and memory
+      if (now - lastCheck < 1500) return;
+      lastCheck = now;
+
+      if (activeTab?.fileHandle) {
+        documentStore.reloadActiveTab();
+      }
+    };
+
+    window.addEventListener('focus', onWindowFocus);
+    return () => window.removeEventListener('focus', onWindowFocus);
+  }, [activeTab?.id, activeTab?.fileHandle]);
+
   const handleToggleOutline = () => {
     setShowOutline((prev) => {
       const next = !prev;
@@ -123,6 +141,17 @@ export const App: React.FC = () => {
         e.preventDefault();
         if (activeTab) {
           setShowPresentation((prev) => !prev);
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r') {
+        // Refresh active document from disk if handle exists
+        if (activeTab?.fileHandle) {
+          e.preventDefault();
+          documentStore.reloadActiveTab();
+        }
+      } else if (e.key === 'F5') {
+        if (activeTab?.fileHandle) {
+          e.preventDefault();
+          documentStore.reloadActiveTab();
         }
       }
     };

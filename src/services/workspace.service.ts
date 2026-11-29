@@ -5,6 +5,7 @@ export interface WorkspaceFileNode {
   isDirectory: boolean;
   children?: WorkspaceFileNode[];
   content?: string;
+  fileHandle?: FileSystemFileHandle;
 }
 
 export class WorkspaceService {
@@ -90,6 +91,7 @@ export class WorkspaceService {
             path: `${dirPath}/${entry.name}`,
             isDirectory: false,
             content,
+            fileHandle,
           });
         }
       }

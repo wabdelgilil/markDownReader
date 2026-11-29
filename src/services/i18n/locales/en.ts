@@ -8,6 +8,8 @@ export const en: TranslationDictionary = {
   navbar: {
     openFile: 'Open File',
     openFileTooltip: 'Open File (Ctrl+O)',
+    reloadFile: 'Refresh',
+    reloadFileTooltip: 'Reload Document from Disk (F5 / Ctrl+R)',
     slideDeck: 'Slide Deck',
     slideDeckTooltip: 'Fullscreen Presentation Deck',
     diagnostics: 'Doc Health',
